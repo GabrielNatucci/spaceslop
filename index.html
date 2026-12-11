@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Spaceslop • Sistema Aurora</title>
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="shade"></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 60 50" width="54" fill="currentColor">
+          <path
+            d="M11 27A19 19 0 0 1 45 12Q29 15 11 27M14 36Q37 29 49 19A19 19 0 0 1 14 36"
+          />
+          <ellipse
+            cx="30"
+            cy="24"
+            rx="31"
+            ry="6"
+            transform="rotate(-26 30 24)"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          />
+          <path d="m10 2 1.6 5L17 9l-5.4 1.5L10 16l-1.6-5.5L3 9l5.4-2z" /></svg
+        >SPACE<span>SLOP</span>
+      </div>
+      <button id="log">
+        <i data-lucide="radio"></i> SINAIS <b id="count">0 / 5</b>
+      </button>
+    </header>
+    <nav>
+      <button id="sound" title="Som (M)"></button
+      ><button id="map" title="Mapa estelar (Tab)">
+        <i data-lucide="orbit"></i></button
+      ><button id="pause" title="Pausar (Esc)">
+        <i data-lucide="pause"></i>
+      </button>
+    </nav>
+    <div id="labels"></div>
+    <div id="aim"><b></b></div>
+    <div id="speed">
+      <div class="small">VELOCIDADE</div>
+      <strong id="value">000</strong> <em>m/s</em>
+      <div id="meter"></div>
+      <div class="small turbo">
+        <i data-lucide="chevrons-up"></i> TURBO <span id="bars"></span>
+      </div>
+    </div>
+    <canvas id="radar" width="320" height="320"></canvas>
+    <footer>
+      <span><kbd>W</kbd><kbd>S</kbd> Acelerar / Frear</span
+      ><span><i data-lucide="mouse"></i> Arraste para pilotar</span
+      ><span><kbd>Shift</kbd> Turbo</span><span><kbd>Tab</kbd> Mapa</span>
+    </footer>
+    <div id="notice"></div>
+    <div id="auto"></div>
+    <div id="touch">
+      <button id="brake"><i data-lucide="chevrons-down"></i></button
+      ><button id="gas"><i data-lucide="chevrons-up"></i></button
+      ><button id="boost"><i data-lucide="zap"></i></button>
+    </div>
+    <dialog></dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
