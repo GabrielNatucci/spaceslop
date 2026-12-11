@@ -17,6 +17,8 @@ import "@fontsource/barlow-condensed/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./style.css";
 import { sky, planets, rocks, V, PI } from "./world";
+import { launchSite } from "./launch";
+import { steering } from "./controls";
 import { ship } from "./ship";
 const $ = (id) => document.getElementById(id),
   dialog = document.querySelector("dialog");
@@ -25,9 +27,10 @@ $("view").append(renderer.domElement);
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.12, 10000);
 scene.add(camera);
+const flightFov = () => (camera.aspect < 1 ? 82 : 60);
 function resize() {
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 82 : 60;
+  camera.fov = flightFov();
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   renderer.setSize(innerWidth, innerHeight);
@@ -37,6 +40,7 @@ onresize = resize;
 const bg = sky(scene),
   worlds = planets(scene);
 rocks(scene);
+const base = launchSite(scene);
 scene.add(new T.HemisphereLight(0xfff6ee, 0x939ffc, 1.52));
 const sun = new T.DirectionalLight(0xffdfaf, 2.45);
 sun.position.set(4, 6, 2);
@@ -66,10 +70,30 @@ let yaw = 0,
   turbo = 1,
   locked = false,
   target = null,
-  keys = {},
-  drag = null,
-  mouseX = 0,
-  mouseY = 0;
+  keys = {};
+const controls = steering($("view"), $("hint"), () => (target = null));
+function launch() {
+  if (document.body.dataset.phase !== "pad") return;
+  document.body.dataset.phase = "ascent";
+  note(165, 0);
+  note(330, 0.22);
+  note(660, 0.44);
+}
+$("depart").onclick = () => {
+  launch();
+  $("depart").blur();
+};
+function returnToBase() {
+  clearTimeout(timer);
+  $("notice").textContent = "";
+  yaw = pitch = speed = throttle = 0;
+  locked = false;
+  turbo = 1;
+  target = null;
+  base.restart();
+  document.body.dataset.phase = "pad";
+  dialog.close();
+}
 const found = new Set();
 try {
   for (const id of JSON.parse(localStorage.getItem("aurora") || "[]"))
@@ -165,8 +189,7 @@ function notify(msg) {
 }
 function reset() {
   keys = {};
-  drag = null;
-  mouseX = mouseY = 0;
+  controls.release();
 }
 function menu(map) {
   reset();
@@ -175,7 +198,7 @@ function menu(map) {
     ? "<h1>MAPA ESTELAR</h1><p>Sistema Aurora · " +
       found.size +
       ' de 5 sinais</p>Escolha um destino para ativar o piloto automático. A coleta acontece a 100 m da superfície.<div id="list"></div>'
-    : "<h1>JOGO PAUSADO</h1><p>Explore o sistema Aurora e colete os cinco sinais. Aproxime-se a 100 m de cada planeta para ouvir sua história.</p><p>Arraste para pilotar ou use as setas. W acelera, S freia e Shift ativa o turbo. Espaço para parar a nave. Use Tab para escolher um destino.</p>";
+    : "<h1>JOGO PAUSADO</h1><p>Explore o sistema Aurora e colete os cinco sinais. Aproxime-se a 100 m de cada planeta para ouvir sua história.</p><p>W decola e acelera. Clique na cena e mova o mouse para pilotar. Esc libera o cursor. No celular, deslize o dedo. As setas também giram a nave. Use S para frear, Espaço para parar e Shift para o turbo. Tab abre o mapa.</p>";
   if (map)
     for (const w of worlds) {
       const b = document.createElement("button");
@@ -190,6 +213,7 @@ function menu(map) {
         "</span>";
       b.onclick = () => {
         target = w;
+        launch();
         dialog.close();
       };
       $("list").append(b);
@@ -208,8 +232,17 @@ function menu(map) {
     };
     dialog.append(replay);
   }
+  if (!map) {
+    controls.settings(dialog);
+    if (document.body.dataset.phase !== "pad") {
+      const restart = document.createElement("button");
+      restart.textContent = "Voltar à plataforma";
+      restart.onclick = returnToBase;
+      dialog.append(restart);
+    }
+  }
   const close = document.createElement("button");
-  close.textContent = "Voltar ao voo";
+  close.textContent = "Continuar";
   close.onclick = () => dialog.close();
   dialog.append(close);
   dialog.showModal();
@@ -230,6 +263,14 @@ onkeydown = (e) => {
     menu(false);
     return;
   }
+  if (
+    document.body.dataset.phase === "pad" &&
+    ["KeyW", "Space", "Enter"].includes(e.code)
+  ) {
+    e.preventDefault();
+    launch();
+    return;
+  }
   if (e.code === "KeyM") $("sound").click();
   keys[e.code] = true;
 };
@@ -237,22 +278,6 @@ onkeyup = (e) => (keys[e.code] = false);
 onblur = () => {
   reset();
   if (!dialog.open) menu(false);
-};
-const view = $("view");
-view.onpointerdown = (e) => {
-  view.setPointerCapture(e.pointerId);
-  drag = [e.clientX, e.clientY, e.pointerId];
-  target = null;
-};
-view.onpointermove = (e) => {
-  if (drag && drag[2] === e.pointerId) {
-    mouseX = T.MathUtils.clamp((e.clientX - drag[0]) / 95, -1, 1);
-    mouseY = T.MathUtils.clamp((e.clientY - drag[1]) / 95, -1, 1);
-  }
-};
-view.onlostpointercapture = () => {
-  drag = null;
-  mouseX = mouseY = 0;
 };
 for (const [id, key] of [
   ["gas", "KeyW"],
@@ -344,11 +369,11 @@ function hud() {
     : "";
 }
 function update(dt, t) {
+  const mouse = controls.read(dt);
   let dx =
-    mouseX +
     Number(!!(keys.KeyD || keys.ArrowRight)) -
     Number(!!(keys.KeyA || keys.ArrowLeft));
-  let dy = mouseY + Number(!!keys.ArrowDown) - Number(!!keys.ArrowUp);
+  let dy = Number(!!keys.ArrowDown) - Number(!!keys.ArrowUp);
   if (dx || dy || keys.KeyW || keys.KeyS || keys.Space) target = null;
   if (target) {
     let direction = target.pos.clone().sub(camera.position).normalize();
@@ -384,8 +409,8 @@ function update(dt, t) {
     throttle = keys.Space
       ? 0
       : clamp(throttle + dt * (keys.KeyW ? 64 : keys.KeyS ? -110 : 0), 0, 110);
-  yaw -= dx * dt * 1.52;
-  pitch = clamp(pitch - dy * dt * 1.28, -1.56, 1.56);
+  yaw -= dx * dt * 1.52 + mouse.x;
+  pitch = clamp(pitch - dy * dt * 1.28 - mouse.y, -1.56, 1.56);
   camera.rotation.set(pitch, yaw, 0, "YXZ");
   let boost = (keys.ShiftLeft || keys.ShiftRight) && !locked && !target;
   turbo = clamp(turbo + dt * (boost ? -0.25 : 0.13), 0, 1);
@@ -417,39 +442,67 @@ function update(dt, t) {
       throttle = speed = 0;
     }
   }
-  trails.material.opacity = Math.min(0.64, speed / 400);
-  for (let i = 2; i < dust.length; i += 6) {
-    dust[i] += dt * speed * 0.6;
-    if (dust[i] > 0) dust[i] -= 95;
-    dust[i + 3] = dust[i] - 0.1 - speed ** 2 * 0.00008;
-  }
-  trails.geometry.attributes.position.needsUpdate = true;
-  bg.position.copy(camera.position);
+  dx = clamp(dx + mouse.x / Math.max(0.001, dt * 2), -1, 1);
+  dy = clamp(dy + mouse.y / Math.max(0.001, dt * 2), -1, 1);
   craft.position.set(
     0,
     camera.aspect < 1 ? -4 : -2.75 + 0.038 * Math.sin(t * 1.6),
     camera.aspect < 1 ? -13 : -11.2,
   );
   craft.rotation.set(
-    0.36 + dy * 0.13,
-    -dx * 0.14,
+    damp(craft.rotation.x, 0.36 + dy * 0.13, 10, dt),
+    damp(craft.rotation.y, -dx * 0.14, 10, dt),
     damp(craft.rotation.z, -dx * 0.52, 5, dt),
   );
+}
+function effects(dt, t, thrust) {
+  trails.material.opacity = Math.min(0.64, speed / 400 + thrust * 0.32);
+  for (let i = 2; i < dust.length; i += 6) {
+    dust[i] += dt * speed * 0.6;
+    if (dust[i] > 0) dust[i] -= 95;
+    dust[i + 3] = dust[i] - 0.1 - speed ** 2 * 0.00008 - thrust * 3;
+  }
+  trails.geometry.attributes.position.needsUpdate = true;
+  bg.position.copy(camera.position);
   for (const { flame, light } of jets) {
-    let len = 0.68 + speed * 0.011;
+    let len =
+      (document.body.dataset.phase === "pad" ? 0.08 : 0.68) +
+      speed * 0.011 +
+      thrust * (2.25 + 0.24 * Math.sin(t * 53));
     flame.scale.y = len;
     flame.position.z = 1.6 + len * 0.5;
+    light.scale.setScalar(1.94 + thrust * 3);
     light.material.opacity = 0.8 + Math.sin(t * 27) * 0.08;
   }
-  if (motor) motor.gain.value = muted ? 0 : 0.012 + speed * 0.00022;
-  hud();
+  if (motor)
+    motor.gain.value = muted ? 0 : 0.012 + speed * 0.00022 + thrust * 0.065;
+  if (document.body.dataset.phase !== "pad") hud();
 }
 let last = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.08, (now - last) * 0.001);
   last = now;
   if (!dialog.open) {
-    update(dt, now * 0.001);
+    let thrust = 0;
+    if (document.body.dataset.phase === "flight") {
+      update(dt, now * 0.001);
+    } else {
+      const frame = base.update(
+        dt,
+        camera,
+        craft,
+        document.body.dataset.phase === "ascent",
+        flightFov(),
+      );
+      speed = frame.speed;
+      thrust = frame.thrust;
+      if (frame.finished) {
+        document.body.dataset.phase = "flight";
+        throttle = speed;
+        controls.reset();
+      }
+    }
+    effects(dt, now * 0.001, thrust);
     renderer.render(scene, camera);
   }
 });

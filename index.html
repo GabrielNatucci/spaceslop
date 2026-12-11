@@ -8,7 +8,7 @@
     />
     <title>Spaceslop • Sistema Aurora</title>
   </head>
-  <body>
+  <body data-phase="pad">
     <div id="view"></div>
     <div id="shade"></div>
     <header>
@@ -53,9 +53,24 @@
       </div>
     </div>
     <canvas id="radar" width="320" height="320"></canvas>
+    <section id="launch">
+      <div>BASE AURORA <b> / </b> PLATAFORMA 01</div>
+      <button id="depart">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <path d="m5 12 7-7 7 7M5 20l7-7 7 7" /></svg
+        >DECOLAR <kbd>W</kbd>
+      </button>
+    </section>
     <footer>
       <span><kbd>W</kbd><kbd>S</kbd> Acelerar / Frear</span
-      ><span><i data-lucide="mouse"></i> Arraste para pilotar</span
+      ><span
+        ><i data-lucide="mouse"></i>
+        <span id="hint">Clique para pilotar</span></span
       ><span><kbd>Shift</kbd> Turbo</span><span><kbd>Tab</kbd> Mapa</span>
     </footer>
     <div id="notice"></div>
