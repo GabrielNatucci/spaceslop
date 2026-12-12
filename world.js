@@ -207,6 +207,33 @@ const worlds = [
     0xd787ff,
     "Um farol solitário toca o último acorde. A mensagem é para quem sente saudade de casa.",
   ],
+  [
+    "Maré",
+    -1450,
+    -280,
+    -260,
+    156,
+    0x3befff,
+    "Um sonar acompanha a lua. Cada onda repete o último pulso.",
+  ],
+  [
+    "Citrino",
+    1580,
+    420,
+    -190,
+    142,
+    0xffdc65,
+    "As dunas cantam quando a sombra da lua passa.",
+  ],
+  [
+    "Boreal",
+    -160,
+    570,
+    1440,
+    177,
+    0x66ffc9,
+    "No polo, uma aurora desenha as coordenadas da Base Aurora.",
+  ],
 ];
 export function planets(scene) {
   return worlds.map(([name, x, y, z, r, tint, story], id) => {
@@ -258,6 +285,12 @@ export function planets(scene) {
             ? [0xffdda1, 0xffb669, 0xef8a54, 0xd56341, 0xffbc81, 0xf59058]
             : [0x663ab2, 0x885add, 0xd493ec, 0xaa66dd];
         col = bands[Math.floor(22 + b * 10 + f * 0.86) % bands.length];
+      } else if (id >= 5) {
+        col = [
+          [0x05396d, 0x007eaa, 0x14cdd0],
+          [0xb24723, 0xff9745, 0xffdb75],
+          [0x165477, 0x30bc95, 0xc2ffed],
+        ][id - 5][f > 0.59 ? 2 : f > 0.4 ? 1 : 0];
       } else
         col =
           id === 2
@@ -329,7 +362,8 @@ export function planets(scene) {
             return o.geometry.applyMatrix4(o.matrix);
           }),
         );
-        mesh(body, geo, color);
+        const detail = mesh(body, geo, color);
+        detail.material.onBeforeCompile = fadeNearby;
       }
     }
     if (id === 1 || id === 4) {
@@ -352,7 +386,7 @@ export function planets(scene) {
         start += width + (i === 15 ? 0.09 : 0.004);
       }
     }
-    mesh(
+    const atmosphere = mesh(
       body,
       new T.SphereGeometry(1.018, 64, 32),
       new T.ShaderMaterial({
@@ -367,7 +401,17 @@ export function planets(scene) {
       }),
     );
     glow(body, tint, 3.8, 0.65);
-    return { body, name, r, tint, story, id, pos: body.position };
+    return {
+      body,
+      name,
+      r,
+      tint,
+      story,
+      id,
+      pos: body.position,
+      atmosphere,
+      gravity: [10, 15, 4, 9, 12, 8, 7, 11][id],
+    };
   });
 }
 export function rocks(scene) {
@@ -393,4 +437,13 @@ export function rocks(scene) {
     field.setMatrixAt(i, o.matrix);
   }
   scene.add(field);
+}
+
+// Keep the chase camera clear of nearby scenery.
+export function fadeNearby(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <clipping_planes_fragment>",
+    `#include <clipping_planes_fragment>
+ if (length(vViewPosition)<15.0) discard;`,
+  );
 }

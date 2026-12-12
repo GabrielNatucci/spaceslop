@@ -497,3 +497,68 @@ header {
   border-radius: 18px;
   padding: 0 12px;
 }
+#surface {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#local:not(:empty) {
+  padding: 6px 12px;
+  background: #081428d9;
+  border-radius: 8px;
+  color: var(--ice);
+}
+#land {
+  pointer-events: auto;
+  width: auto;
+  border-radius: 8px;
+  padding: 0 16px;
+  height: 34px;
+  margin: 7px auto;
+  background: #121d33e6;
+  border-color: var(--hot);
+}
+#land[hidden],
+body:not([data-phase="flight"]) #surface,
+.landed :is(#labels, #aim, #radar) {
+  display: none;
+}
+#notice {
+  top: 28%;
+}
+dialog {
+  touch-action: pan-y;
+  overflow-y: auto;
+  max-height: 88dvh;
+}
+#list button:nth-of-type(even) {
+  margin-left: 7%;
+  width: 93%;
+  color: #bdcde2;
+  font-size: 12px;
+}
+@media (max-width: 650px) {
+  #surface {
+    top: 16%;
+    font-size: 11px;
+  }
+  #notice {
+    top: 30%;
+  }
+}
+.landed #notice {
+  top: auto;
+  bottom: 11%;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .landed #notice {
+    bottom: 19%;
+    font-size: 10px;
+  }
+}

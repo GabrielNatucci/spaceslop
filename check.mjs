@@ -61,17 +61,28 @@ try {
   await page.keyboard.press("Tab");
   await page.locator("#list button").first().click();
   await page.waitForFunction(
-    () => document.getElementById("count").textContent === "1 / 5",
+    () => document.getElementById("count").textContent === "1 / 8",
     null,
     { state: "attached", timeout: 60000 },
   );
+  await page.keyboard.press("l");
+  await page.waitForSelector("body.landed", { state: "attached" });
+  await page.keyboard.down("w");
+  await page.waitForFunction(
+    () => JSON.parse(localStorage.relics || "[]").includes(0),
+    null,
+    { timeout: 60000 },
+  );
+  await page.keyboard.up("w");
+  await page.keyboard.press("l");
+  assert.equal(await page.locator("body.landed").count(), 0);
   await page.keyboard.press("p");
   await page.locator("input[type=range]").fill("125");
   await page.getByText("Voltar à plataforma").click();
   await page.waitForSelector('body[data-phase="pad"]', { state: "attached" });
   await page.reload();
   await page.waitForSelector("#view canvas");
-  assert.equal(await page.locator("#count").textContent(), "1 / 5");
+  assert.equal(await page.locator("#count").textContent(), "1 / 8");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/portrait.png" });
   await page.locator("#depart").click();
